@@ -142,6 +142,7 @@ on_install() {
   ui_print ""
   ui_print "Make a choice from the following functions:"
   ui_print ""
+  ui_print "Power (POWER)"
   ui_print "Camera (CAMERA)"
   ui_print "Screenshot (SYSRQ)"
   ui_print "Google Search (SEARCH)"
@@ -161,32 +162,26 @@ on_install() {
   ui_print ""
   ui_print "Use the hardware buttons to make a selection."
   ui_print ""
-  
-  q_and_a CAMERA SYSRQ Other
-  q_and_a 
-  [ -z "$CHOICE" ] && q_and_a SEARCH VOICE_ASSIST Other
-  q_and_a 
-  [ -z "$CHOICE" ] && q_and_a CALL CONTACTS Other
-  q_and_a 
-  [ -z "$CHOICE" ] && q_and_a MUSIC VOLUME_MUTE Other
-  q_and_a 
-  [ -z "$CHOICE" ] && q_and_a MEDIA_PLAY_PAUSE MEDIA_NEXT Other
-  q_and_a 
-  [ -z "$CHOICE" ] && q_and_a APP_SWITCH QPANEL_ON_OFF Other
-  q_and_a 
-  [ -z "$CHOICE" ] && q_and_a EXPLORER CALENDAR Other
-  q_and_a 
-  [ -z "$CHOICE" ] && q_and_a CALCULATOR NOF Other
-  q_and_a 
-  if [ -z "$CHOICE" ]; then
-    ui_print "- No choice made. Using CAMERA."
-    CHOICE=CAMERA
-  fi
-  
-  kl=/system/usr/keylayout/gpio-keys.kl
-  
-  sed -i -re 's/(key 689 +)[A-Z]+$/\1'$CHOICE'/' $MODPATH$kl
 
+  q_and_a POWER CAMERA Other
+  [ -z "$CHOICE" ] && q_and_a SYSRQ SEARCH Other
+  [ -z "$CHOICE" ] && q_and_a VOICE_ASSIST CALL Other
+  [ -z "$CHOICE" ] && q_and_a CONTACTS MUSIC Other
+  [ -z "$CHOICE" ] && q_and_a VOLUME_MUTE MEDIA_PLAY_PAUSE Other
+  [ -z "$CHOICE" ] && q_and_a MEDIA_NEXT APP_SWITCH Other
+  [ -z "$CHOICE" ] && q_and_a QPANEL_ON_OFF EXPLORER Other
+  [ -z "$CHOICE" ] && q_and_a CALENDAR CALCULATOR Other
+  [ -z "$CHOICE" ] && q_and_a NOF
+
+  ui_print "- Selected: $CHOICE"
+
+  kl=/system/usr/keylayout/gpio-keys.kl
+
+  if [ "$CHOICE" = "POWER" ]; then
+    sed -i -re 's/(key 689 +)[A-Z]+$/\1POWER   WAKE/' "$MODPATH$kl"
+  else
+    sed -i -re 's/(key 689 +)[A-Z]+$/\1'"$CHOICE"'/' "$MODPATH$kl"
+  fi
 }
 
 # Only some special files require specific permissions
@@ -208,7 +203,7 @@ set_permissions() {
 
 get_key() {
   local key=$( /system/bin/getevent -lqc 1  | awk '{ print $(NF-1) }' )
-  [ $key = 02b1 ] && key=KEY_AI
+  [ "$key" = "02b1" ] && key=KEY_AI
 
   echo $key
 }
@@ -220,11 +215,11 @@ q_and_a() {
   fi
   local choice1="     [Vol Up]   = $1"
   local choice2="     [Vol Down] = $2"
-  local choice3="     [AI]    = $3"
+  local choice3="     [AI]       = $3"
 
   ui_print "- Which function?"
   ui_print "$choice1"
-  ui_print "$choice2"
+  [ -n "$2" ] && ui_print "$choice2"
   [ -n "$3" ] && ui_print "$choice3"
 
   local n=99
@@ -246,15 +241,18 @@ q_and_a() {
         n=3
         ;;
       *)
-	      n=99
+        n=99
         ;;
     esac
 
   done
 
+  # Consume the button release event so it is not read by the next prompt
+  get_key >/dev/null
+
   CHOICE=$(eval echo '$'$n)
   ui_print ""
-  [ $CHOICE = Other ] && unset CHOICE
+  [ "$CHOICE" = "Other" ] && unset CHOICE
 }
 
 

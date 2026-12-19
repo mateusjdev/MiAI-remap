@@ -3,11 +3,13 @@
 ## Description
 
 This Magisk module allows you to remap the dedicated Mi AI hardware button of
-the Xiaomi Mi 9 and Mi Mix 3 to any one of 15 user-selectable functions.
+the Xiaomi Mi 9 and Mi Mix 3 to any one of 16 user-selectable functions (plus
+No Function).
 
 The following functions are selectable during installation, using the hardware
 keys of the phone:
 
+* Power (with `WAKE` flag)
 * Camera
 * Screenshot
 * Google Search
@@ -34,6 +36,13 @@ module and reboot.
 XDA-Developers Thread: https://forum.xda-developers.com/Mi-9/themes/mod-mi-ai-button-remapper-t3918291
 
 ## Changelog
+
+2026-12-19: v0.5
+
+- Add Power button option (`POWER` with `WAKE` flag) as the first choice
+- Require an explicit selection on the final `No Function` prompt (remove `Other` skip and fallback)
+- Fix extra key-press waits after a selection is made and handle 1-option prompts cleanly
+- Normalize `install.sh` line endings to LF
 
 2019-04-18: v0.4
 
